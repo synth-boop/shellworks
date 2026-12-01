@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Build a Unix shell in C, one observable behavior at a time.">
+<title>Shellworks · Build a shell in C</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="lessons.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#prompt"><span class="mark" aria-hidden="true">❯_</span>Shellworks</a>
+  <button id="menu" class="outline menu" aria-expanded="false" aria-controls="sidebar">Curriculum</button>
+  <div class="top-right"><button class="outline" data-setup>Setup</button><span class="language">C / POSIX</span></div>
+</header>
+<div class="layout">
+  <aside id="sidebar" aria-label="Curriculum"><h2>Curriculum</h2><p id="progress-label"></p><progress id="progress" aria-labelledby="progress-label"></progress><nav id="curriculum" aria-label="Lessons"></nav></aside>
+  <main id="lesson"></main>
+  <aside class="rail" aria-label="Hints and checks">
+    <section aria-labelledby="hints-title"><div class="hints-head"><span class="bulb" aria-hidden="true">♧</span><div><h2 id="hints-title">Hints</h2><p>Reveal one hint at a time.</p></div></div><div id="hints"></div></section>
+    <section class="check" aria-labelledby="check-title"><h2 id="check-title">Check your shell</h2><p id="check-help">Check your C shell on your computer.</p><button id="run" class="primary">Set up local checks</button><button id="checker-help" class="outline" data-setup hidden>Checker setup</button><div id="results" role="status" aria-live="polite"></div></section>
+  </aside>
+</div>
+<dialog id="setup" aria-labelledby="setup-title">
+  <div class="dialog-head"><h2 id="setup-title">Set up your C shell</h2><button class="outline" id="close">Close</button></div>
+  <a class="primary" id="download-workshop" href="shellworks.zip" download>Download workshop</a>
+  <ol class="setup-steps">
+    <li>Unzip the workshop. Edit the included <code>shell.c</code> or replace it with your own C file.</li>
+    <li>On Mac, double-click <strong>Start Shellworks.command</strong>. You can also run this from the extracted folder on macOS, Linux, or WSL.</li>
+  </ol>
+  <div class="start-command"><pre><code id="local-command">python3 check.py</code></pre><button class="outline" id="copy-local">Copy command</button></div>
+  <p>Pick your lesson and click <strong>Run checks</strong>. After editing, click it again. Shellworks compiles your code and shows any compiler errors in the page.</p>
+  <p>Requires a C compiler and Python 3.9 or newer. If your browser doesn’t open, use the address printed in the terminal.</p>
+  <details class="advanced">
+    <summary>Other source files, existing executables, and reports</summary>
+    <p>Use <code>python3 check.py --source main.c</code> for a different filename. Repeat <code>--source</code> for additional C files, or use <code>python3 check.py --exe ./myshell --serve</code> with your own build.</p>
+    <p>To run a lesson in the terminal, use the command below from the workshop folder. Import the resulting report to update progress in this browser.</p>
+    <pre><code id="cli-command"></code></pre>
+    <div class="downloads"><button class="outline" id="copy-cli">Copy report command</button><label for="report" class="outline file-label">Import check report</label><input id="report" type="file" accept=".json,application/json"></div>
+    <p><a href="starter.c" download="shell.c">C starter</a> · <a href="check.py" download>Standalone checker</a></p>
+  </details>
+  <p id="setup-status" role="status" aria-live="polite"></p>
+</dialog>
+</body>
+</html>
