@@ -1,27 +1,44 @@
-# Shellworks
+<h1 align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="./assets/banner-static.svg">
+    <img src="./assets/banner.svg" alt="Shellworks" width="740">
+  </picture>
+</h1>
 
-Shellworks is a dark-mode Unix shell workshop for C on macOS, Linux, or WSL. It includes 25 lessons and 75 behavior checks. The lessons and checks define the Shellworks contract and use the compiled shell you provide.
+<p align="center"><strong>Build a Unix shell in C, one behavior at a time.</strong></p>
+<p align="center">25 lessons · 75 behavior checks · macOS, Linux, and WSL</p>
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#run-in-a-terminal">Terminal workflow</a> ·
+  <a href="#demo">Watch the demo</a>
+</p>
 
-## Demo
+## Quick start
 
-Watch the first lesson go from the C starter to three passing checks by printing and flushing the prompt before reading input.
+**You’ll need Python 3.9+ and a C compiler.**
 
-<picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="./assets/demo-poster.png">
-  <img src="./assets/demo.gif" width="870" alt="Shellworks demo. The starter passes zero of three prompt checks. Printing and flushing the prompt before reading input makes all three checks pass.">
-</picture>
+1. **Edit the starter.** Unzip the workshop and open `shell.c`, or replace it with your own C source.
+2. **Launch the workshop.** On macOS, double-click **Start Shellworks.command**. On macOS, Linux, or WSL, you can also run this from the extracted folder:
 
-## Start here
+   ```sh
+   python3 check.py
+   ```
 
-1. Unzip the download. Edit the included `shell.c` or replace it with your own C source.
-2. On Mac, double-click **Start Shellworks.command**. On macOS, Linux, or WSL, you can also enter `python3 check.py` in the extracted folder.
-3. Pick a lesson and click **Run checks**. After you edit the code, click it again. The checker automatically compiles your source and shows compiler output when needed.
+3. **Pick a lesson and click Run checks.** Shellworks compiles your code, tests the behavior described in the lesson, and shows compiler errors in the browser. Save your edits and run the checks again as you work through the lesson.
 
-The terminal prints the address if the browser does not open. Use `--port 8766` if the default port is busy. Python 3.9+ and a C compiler are required. Ctrl+C stops the local server.
+If the browser doesn’t open, use the address printed in your terminal. If the default port is busy, run `python3 check.py --port 8766`. Press **Ctrl+C** to stop the server.
 
-Use `python3 check.py --source src/main.c` for another source path. Repeat `--source` for multiple C files. The compiler defaults to `cc`. Set `CC`, `CFLAGS`, and `LDLIBS` for other compilers, flags, or libraries. To use your own build, run `python3 check.py --exe ./myshell --serve`.
+## How the checks work
 
-The checker runs the compiled code on your computer with your user permissions. It gives each case a temporary working directory and uses a pseudo-terminal for interactive checks.
+Each lesson defines the shell behavior it expects. The checker runs your compiled code with your user permissions, gives each case a fresh temporary directory, and uses a pseudo-terminal for interactive cases.
+
+| To use… | Run… |
+| --- | --- |
+| A different source file | `python3 check.py --source src/main.c` |
+| Multiple source files | `python3 check.py --source src/main.c --source src/parse.c` |
+| A shell you already compiled | `python3 check.py --exe ./myshell --serve` |
+
+The compiler defaults to `cc`. Use `CC`, `CFLAGS`, and `LDLIBS` to configure the compiler, flags, and libraries.
 
 ## Run in a terminal
 
@@ -30,6 +47,17 @@ python3 check.py --list
 python3 check.py --lesson prompt --report shellworks-report.json
 ```
 
-Open **Setup → Import check report** to bring a terminal result into the hosted workshop. Reports and completions are stored in the current browser and site origin. The local and hosted versions have separate progress.
+To bring a terminal result into the hosted workshop, open **Setup → Import check report**. Progress is stored in the current browser and site origin, so the local and hosted workshops track progress separately.
 
-Source for the public topic outline: https://app.codecrafters.io/courses/shell/overview
+The public topic outline is based on the [CodeCrafters shell course](https://app.codecrafters.io/courses/shell/overview).
+
+## Demo
+
+In the first lesson, adding and flushing the shell prompt takes the C starter from **0 of 3** to **3 of 3** passing checks.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="./assets/demo-poster.png">
+    <img src="./assets/demo.gif" width="870" alt="The first Shellworks lesson. Printing and flushing the prompt before reading input makes all three checks pass.">
+  </picture>
+</p>
