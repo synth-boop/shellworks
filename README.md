@@ -2,6 +2,15 @@
 
 Shellworks is a dark-mode Unix shell workshop for C on macOS, Linux, or WSL. It includes 25 lessons and 75 behavior checks. The lessons and checks define the Shellworks contract and use the compiled shell you provide.
 
+## Demo
+
+Watch the first lesson go from the C starter to three passing checks by printing and flushing the prompt before reading input.
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="./assets/demo-poster.png">
+  <img src="./assets/demo.gif" width="870" alt="Shellworks demo. The starter passes zero of three prompt checks. Printing and flushing the prompt before reading input makes all three checks pass.">
+</picture>
+
 ## Start here
 
 1. Unzip the download. Edit the included `shell.c` or replace it with your own C source.
