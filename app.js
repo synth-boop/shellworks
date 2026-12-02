@@ -96,6 +96,17 @@ function renderLesson() {
   crumb.append(node("strong", lesson.group), node("span", "/"), node("span", "Lesson " + String(index + 1).padStart(2, "0")));
   const heading = node("h1", lesson.title);
   heading.tabIndex = -1;
+  const shortcuts = node("div", undefined, "lesson-shortcuts");
+  for (const [label, target] of [["Check your shell", "check-title"], ["Get a hint", "hints-title"]]) {
+    const shortcut = node("button", label, "outline");
+    shortcut.type = "button";
+    shortcut.onclick = () => {
+      const destination = byId(target);
+      destination.focus({ preventScroll: true });
+      destination.scrollIntoView({ block: "start" });
+    };
+    shortcuts.append(shortcut);
+  }
 
   const tabs = node("div", undefined, "tabs");
   tabs.setAttribute("role", "tablist");
@@ -150,14 +161,14 @@ function renderLesson() {
 
   const footer = node("nav", undefined, "lesson-footer");
   footer.setAttribute("aria-label", "Lesson navigation");
-  const back = node(index ? "a" : "button", "Previous", "outline");
+  const back = node(index ? "a" : "button", "Previous lesson", "outline");
   if (index) back.href = "#" + lessons[index - 1].id;
   else back.disabled = true;
   const next = node(index === lessons.length - 1 ? "button" : "a", "Next lesson", "outline next");
   if (index < lessons.length - 1) next.href = "#" + lessons[index + 1].id;
   else next.disabled = true;
   footer.append(back, next);
-  main.replaceChildren(crumb, heading, node("p", lesson.intro, "intro"), tabs, panel, footer);
+  main.replaceChildren(crumb, heading, node("p", lesson.intro, "intro"), shortcuts, tabs, panel, footer);
 }
 
 function switchTab(id) {
@@ -190,10 +201,12 @@ function renderResults() {
   const report = reports.get(current.id);
   if (!report) return;
   const count = report.cases.filter(item => item.ok).length;
-  output.append(node("strong", count + " of " + report.cases.length + " checks passed", count === report.cases.length ? "good" : "bad"));
+  const complete = count === report.cases.length;
+  const summary = node("strong", count + " of " + report.cases.length + " checks passed", "result-summary " + (complete ? "good" : "bad"));
+  output.append(summary);
   for (const item of report.cases) {
-    const row = node("div", undefined, "case-result");
-    row.append(node("div", (item.ok ? "✓ " : "✕ ") + item.name, item.ok ? "good" : "bad"));
+    const row = node(item.detail ? "details" : "div", undefined, "case-result");
+    row.append(node(item.detail ? "summary" : "div", (item.ok ? "✓ " : "✕ ") + item.name, item.ok ? "good" : "bad"));
     if (item.detail) row.append(node("pre", item.detail));
     output.append(row);
   }
@@ -201,6 +214,12 @@ function renderResults() {
     const warnings = node("details", undefined, "case-result");
     warnings.append(node("summary", "Compiler output"), node("pre", report.build_output));
     output.append(warnings);
+  }
+  const next = lessons[lessons.indexOf(current) + 1];
+  if (complete && next) {
+    const link = node("a", "Continue to " + next.title, "continue-lesson");
+    link.href = "#" + next.id;
+    output.append(link);
   }
 }
 
@@ -232,8 +251,9 @@ async function runChecks() {
   const lesson = current;
   running = true;
   const button = byId("run");
-  button.disabled = true;
+  button.setAttribute("aria-disabled", "true");
   button.textContent = "Checking…";
+  byId("results").setAttribute("aria-busy", "true");
   try {
     const response = await fetch("/api/check/" + encodeURIComponent(lesson.id), {
       method: "POST", headers: { "X-Shellworks-Check": "1" }
@@ -261,8 +281,9 @@ async function runChecks() {
     if (current.id === lesson.id) byId("results").replaceChildren(node("p", error.message, "bad"));
   } finally {
     running = false;
-    button.disabled = false;
+    button.removeAttribute("aria-disabled");
     button.textContent = "Run checks";
+    byId("results").removeAttribute("aria-busy");
   }
 }
 
