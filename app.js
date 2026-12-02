@@ -186,8 +186,9 @@ function renderHints() {
   });
 }
 
-function renderResults() {
+function renderResults(animate = false) {
   const output = byId("results");
+  output.classList.toggle("fresh-results", animate);
   output.replaceChildren();
   const report = reports.get(current.id);
   byId("check-start").hidden = Boolean(report);
@@ -256,6 +257,7 @@ async function runChecks() {
   const button = byId("run");
   button.setAttribute("aria-disabled", "true");
   button.textContent = "Checking…";
+  byId("results").classList.remove("fresh-results");
   byId("results").setAttribute("aria-busy", "true");
   try {
     const response = await fetch("/api/check/" + encodeURIComponent(lesson.id), {
@@ -279,7 +281,7 @@ async function runChecks() {
     addReport(report);
     saveProgress();
     renderCurriculum();
-    renderResults();
+    renderResults(current.id === lesson.id);
   } catch (error) {
     if (current.id === lesson.id) byId("results").replaceChildren(node("p", error.message, "bad"));
   } finally {
@@ -355,7 +357,7 @@ byId("report").onchange = async event => {
       location.hash = report.lesson;
     } else {
       renderCurriculum();
-      renderResults();
+      renderResults(true);
       byId("results").scrollIntoView({ block: "nearest" });
     }
   } catch (error) {
