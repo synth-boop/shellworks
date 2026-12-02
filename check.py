@@ -3,6 +3,7 @@
 
 import argparse
 from contextlib import contextmanager
+import errno
 from functools import partial
 import json
 import os
@@ -58,7 +59,7 @@ class Terminal:
             self.writer.write(text.encode())
             self.writer.flush()
 
-    def read_until(self, text, timeout=2.5):
+    def read_until(self, text, timeout=2.5, *, message=None):
         needle = text.encode()
         deadline = time.monotonic() + timeout
         while needle not in self.buffer:
@@ -75,10 +76,23 @@ class Terminal:
             if len(self.buffer) > OUTPUT_LIMIT:
                 raise AssertionError("Terminal output exceeded 256 KiB.")
         seen = self.buffer.decode(errors="replace").replace("\r\n", "\n")
-        expect(needle in self.buffer, "Expected terminal text " + repr(text), seen)
+        expect(needle in self.buffer, message or "Expected terminal text " + repr(text), seen)
         end = self.buffer.index(needle) + len(needle)
         result, self.buffer = self.buffer[:end], self.buffer[end:]
         return result.decode(errors="replace").replace("\r\n", "\n")
+
+    def pending_output(self, timeout=0.15):
+        if self.buffer:
+            return self.buffer[:64].decode(errors="replace")
+        if not select.select([self.reader], [], [], timeout)[0]:
+            return ""
+        try:
+            self.buffer = os.read(self.reader, 64)
+        except OSError as exc:
+            if exc.errno != errno.EIO:
+                raise
+            # Some systems signal a closed PTY with EIO instead of an empty read.
+        return self.buffer.decode(errors="replace")
 
     def command(self, line):
         self.send(line + "\n")
@@ -148,7 +162,7 @@ class Workshop:
         expect(actual == expected, "Expected stdout " + repr(expected), actual or stderr)
 
     @contextmanager
-    def terminal(self, tty=True):
+    def terminal(self, tty=True, *, stdout_only=False):
         if tty:
             master, slave = pty.openpty()
             try:
@@ -162,7 +176,9 @@ class Workshop:
             reader = writer = master
         else:
             proc = subprocess.Popen(self.argv, cwd=self.root, env=self.env, stdin=subprocess.PIPE,
-                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
+                                    stdout=subprocess.PIPE,
+                                    stderr=subprocess.DEVNULL if stdout_only else subprocess.STDOUT,
+                                    start_new_session=True)
             reader, writer = proc.stdout.fileno(), proc.stdin
         try:
             yield Terminal(proc, reader, writer)
@@ -188,29 +204,42 @@ def output(lesson, title, commands, expected, code=0):
 
 @case("prompt", "Exact prompt bytes")
 def prompt_exact(w):
-    with w.terminal(tty=False) as t:
-        actual = t.read_until(PROMPT)
-        expect(actual == PROMPT, "Expected exactly a dollar sign and a space", actual)
-        if select.select([t.reader], [], [], 0.12)[0]:
-            following = os.read(t.reader, 1024)
-            expect(not following, "Expected no newline or extra bytes after the prompt", following.decode(errors="replace"))
+    with w.terminal(tty=False, stdout_only=True) as t:
+        actual = t.read_until(PROMPT, message="Print '$ ' to standard output and flush it before reading input.")
+        expect(actual == PROMPT, "Start standard output with exactly '$ '.", actual)
+        following = t.pending_output()
+        expect(not following, "Print '$ ' once, with no newline or extra text, then read from stdin.", following)
 
 
 @case("prompt", "Prompt before input on a terminal")
 def prompt_live(w):
     with w.terminal() as t:
-        t.read_until(PROMPT)
-        expect(t.proc.poll() is None, "Expected your shell to wait for input", str(t.proc.poll()))
+        t.read_until(PROMPT, message="The prompt must be visible on a terminal before any input is sent.")
+        following = t.pending_output()
+        expect(not following, "Wait for input after the prompt. Call fgets() or getline() before printing it again.", following)
+        expect(t.proc.poll() is None, "Keep the shell running while waiting for input.")
 
 
-@case("prompt", "Accept a line")
+@case("prompt", "Accept a line and exit at EOF")
 def prompt_reads(w):
     with w.terminal(tty=False) as t:
-        t.read_until(PROMPT)
-        t.send("\n")
+        t.read_until(PROMPT, message="Print and flush the prompt before trying to read a line.")
+        following = t.pending_output()
+        expect(not following, "Read from stdin after the prompt before producing more output.", following)
+        expect(t.proc.poll() is None, "Keep stdin open long enough to accept a line.")
+        try:
+            os.write(t.writer.fileno(), b"shellworks probe\n")
+        except BrokenPipeError as exc:
+            raise AssertionError("The shell closed stdin before it could accept a line.") from exc
         t.writer.close()
-        code = t.proc.wait(timeout=2)
-        expect(code == 0, "Expected a clean exit after a line and EOF", str(code))
+        try:
+            code = t.proc.wait(timeout=2)
+        except subprocess.TimeoutExpired as exc:
+            raise AssertionError(
+                "The shell did not stop after stdin closed. "
+                "Check for NULL from fgets() or -1 from getline(), then exit at EOF."
+            ) from exc
+        expect(code == 0, "Return exit status 0 when stdin reaches EOF after a line.", str(code))
 
 
 def unknown(lesson, title, commands, expected, prompts=0):

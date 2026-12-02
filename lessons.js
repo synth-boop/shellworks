@@ -1,9 +1,9 @@
 const course = [
   ["Foundation", [
     ["prompt","The prompt","Give your shell a starting point. Print a prompt and make sure it appears before you wait for input.",
-      "Write a prompt to standard output, then wait for one line of input. Start with the C standard I/O API: ~fputs()~ writes text and ~getline()~ reads from ~stdin~.","$ ",
-      ["Print a dollar sign followed by one space, with no newline.","Show the prompt before any input is sent.","Accept a line of input without crashing. You can ignore the line for now."],
-      ["Where to print the prompt|Use standard output so programs that capture your shell can see the same prompt as a terminal user.","Read a line|Pass the address of a ~NULL~ buffer and a zero capacity to ~getline()~. Free the buffer when you finish.","Make the prompt appear immediately|A prompt has no newline. Call ~fflush(stdout)~ before the blocking read."]],
+      "Print a prompt to standard output, then wait for one line from ~stdin~. You can use ~fgets()~ or ~getline()~ and ignore the line for now.","$ ",
+      ["Print a dollar sign followed by one space, with no newline.","Show the prompt once, then wait for input before printing anything else.","Accept a line, then return status zero when input closes."],
+      ["Where to print the prompt|Use standard output so programs that capture your shell can see the same prompt as a terminal user.","Read a line and handle EOF|Check what the read returns. ~fgets()~ returns ~NULL~ at EOF. If you use ~getline()~, check for ~-1~ and free its buffer before exiting.","Make the prompt appear immediately|A prompt has no newline. Call ~fflush(stdout)~ before the blocking read."]],
     ["input","Read a line","Turn a line of input into a useful shell response.",
       "Read a whole line, trim its trailing newline, and report an unknown command. An empty line should have no diagnostic.","$ tidepool\n"+"tidepool: command not found\n$ ",
       ["Unknown commands produce a diagnostic containing the command name.","Respond with one line. The response includes no extra embedded newline.","A blank line produces no diagnostic."],
@@ -112,7 +112,7 @@ const checkCases = {
   "prompt": [
     "Exact prompt bytes",
     "Prompt before input on a terminal",
-    "Accept a line"
+    "Accept a line and exit at EOF"
   ],
   "input": [
     "Unknown command includes its name",
