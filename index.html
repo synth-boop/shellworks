@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="light dark">
 <meta name="description" content="Build a Unix shell in C, one observable behavior at a time.">
 <title>Shellworks · Build a shell in C</title>
 <link rel="stylesheet" href="style.css">
@@ -12,26 +12,49 @@
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="#prompt"><span class="mark" aria-hidden="true">❯_</span>Shellworks</a>
-  <button id="menu" class="outline menu" aria-expanded="false" aria-controls="sidebar">Lessons</button>
-  <div class="top-right"><button class="outline" data-setup>Setup</button><span class="language">C / POSIX</span></div>
+  <a class="brand" href="#prompt">Shellworks</a>
+  <div class="lesson-menu">
+    <button id="menu" class="primary" type="button" aria-expanded="false" aria-controls="sidebar">Lessons <span class="chevron" aria-hidden="true"></span></button>
+    <div id="sidebar" class="curriculum" hidden>
+      <h2>Curriculum</h2>
+      <progress id="progress" aria-labelledby="progress-label"></progress>
+      <nav id="curriculum" aria-label="Lessons"></nav>
+    </div>
+  </div>
+  <p id="progress-label"></p>
+  <div class="top-right">
+    <button id="theme" class="outline" type="button" aria-label="Dark mode" aria-pressed="false">
+      <span class="theme-label">Dark mode</span><span class="theme-icon" aria-hidden="true">☾</span>
+    </button>
+    <button class="outline" type="button" data-setup>Setup</button>
+  </div>
 </header>
 <div class="layout">
-  <aside id="sidebar" aria-label="Curriculum"><h2>Curriculum</h2><p id="progress-label"></p><progress id="progress" aria-labelledby="progress-label"></progress><nav id="curriculum" aria-label="Lessons"></nav></aside>
-  <main id="lesson"></main>
-  <aside class="rail" aria-label="Hints and checks">
-    <section class="check" aria-labelledby="check-title">
-      <h2 id="check-title" tabindex="-1">Check your shell</h2>
+  <main id="lesson">
+    <div id="lesson-support">
+      <details id="hint-section" class="disclosure">
+        <summary>Hints</summary>
+        <div id="hints"></div>
+      </details>
+      <details id="solution" class="disclosure" hidden>
+        <summary>Reveal ideal solution</summary>
+        <p id="solution-note"></p>
+        <pre><code id="solution-code"></code></pre>
+      </details>
+    </div>
+  </main>
+  <aside class="checker" aria-labelledby="check-title">
+    <div class="check-header">
+      <h2 id="check-title">Check your shell</h2>
+      <button id="run" class="primary" type="button">Set up local checks</button>
+    </div>
+    <div id="check-start">
       <p id="check-help">Run the checks on your computer using the workshop download.</p>
-      <button id="run" class="primary">Set up local checks</button>
-      <button id="checker-help" class="checker-help" data-setup hidden>Checker setup</button>
-      <div id="results" aria-live="polite"></div>
-    </section>
-    <section class="hints-section" aria-labelledby="hints-title">
-      <div class="hints-head"><span class="bulb" aria-hidden="true">♧</span><div><h2 id="hints-title" tabindex="-1">Hints</h2><p>Open a hint when you get stuck.</p></div></div>
-      <div id="hints"></div>
-    </section>
+      <button id="checker-help" class="text-button" type="button" data-setup hidden>Checker setup</button>
+    </div>
+    <div id="results" aria-live="polite"></div>
   </aside>
+  <nav id="lesson-navigation" class="lesson-footer" aria-label="Lesson navigation"></nav>
 </div>
 <dialog id="setup" aria-labelledby="setup-title">
   <div class="dialog-head"><h2 id="setup-title">Set up your C shell</h2><button class="outline" id="close">Close</button></div>

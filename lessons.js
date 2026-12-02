@@ -235,3 +235,27 @@ const checkCases = {
     "Combine quoting, expansion, pipes and redirection"
   ]
 };
+
+const referenceSolutions = {
+  prompt: {
+    note: "Flush the prompt before reading. This first lesson only needs one read, so it can return without processing the line.",
+    code: `#define _POSIX_C_SOURCE 200809L
+#include <stdio.h>
+#include <stdlib.h>
+
+int main(void)
+{
+    char *line = NULL;
+    size_t capacity = 0;
+
+    if (fputs("$ ", stdout) == EOF ||
+        fflush(stdout) == EOF) {
+        return 1;
+    }
+
+    int failed = getline(&line, &capacity, stdin) < 0 && !feof(stdin);
+    free(line);
+    return failed ? 1 : 0;
+}`
+  }
+};

@@ -92,21 +92,14 @@ function renderLesson() {
   const lesson = current;
   const index = lessons.indexOf(lesson);
   const main = byId("lesson");
-  const crumb = node("div", undefined, "crumb");
-  crumb.append(node("strong", lesson.group), node("span", "/"), node("span", "Lesson " + String(index + 1).padStart(2, "0")));
-  const heading = node("h1", lesson.title);
+  const heading = node("h1", String(index + 1).padStart(2, "0") + " " + lesson.title);
   heading.tabIndex = -1;
-  const shortcuts = node("div", undefined, "lesson-shortcuts");
-  for (const [label, target] of [["Check your shell", "check-title"], ["Get a hint", "hints-title"]]) {
-    const shortcut = node("button", label, "outline");
-    shortcut.type = "button";
-    shortcut.onclick = () => {
-      const destination = byId(target);
-      destination.focus({ preventScroll: true });
-      destination.scrollIntoView({ block: "start" });
-    };
-    shortcuts.append(shortcut);
-  }
+  const shortcut = node("button", "Go to checks", "outline mobile-check");
+  shortcut.type = "button";
+  shortcut.onclick = () => {
+    byId("run").focus({ preventScroll: true });
+    byId("check-title").scrollIntoView({ block: "start" });
+  };
 
   const tabs = node("div", undefined, "tabs");
   tabs.setAttribute("role", "tablist");
@@ -137,38 +130,36 @@ function renderLesson() {
   panel.tabIndex = 0;
   if (activeTab === "instructions") {
     const terminal = node("div", undefined, "terminal");
-    const label = node("div", undefined, "terminal-label");
-    const mark = node("b", "❯_");
-    mark.setAttribute("aria-hidden", "true");
-    label.append(mark, node("span", "EXPECTED TERMINAL"));
     const example = node("pre", lesson.example);
     if (lesson.id === "prompt") {
       const cursor = node("span", undefined, "cursor");
       cursor.setAttribute("aria-hidden", "true");
       example.append(cursor);
     }
-    terminal.append(label, example);
-    const list = node("ul", undefined, "criteria");
-    lesson.criteria.forEach(item => list.append(rich(node("li"), item)));
-    panel.append(node("h2", "Your task"), rich(node("p"), lesson.task), terminal, node("h2", "Acceptance criteria"), list);
+    terminal.append(example);
+    panel.append(node("h2", "Task"));
+    if (lesson.id !== "prompt") panel.append(node("p", lesson.intro));
+    panel.append(rich(node("p"), lesson.task), node("h2", "Expected terminal"), terminal);
   } else {
     const list = node("ol", undefined, "test-list");
     checkCases[lesson.id].forEach(title => list.append(node("li", title)));
     panel.append(node("h2", "What the checker verifies"),
       node("p", "Each case runs your shell in a fresh temporary directory. Failures show the expected behavior and the output the checker captured."),
       list);
+    const criteria = node("ul", undefined, "criteria");
+    lesson.criteria.forEach(item => criteria.append(rich(node("li"), item)));
+    panel.append(node("h2", "Acceptance criteria"), criteria);
   }
 
-  const footer = node("nav", undefined, "lesson-footer");
-  footer.setAttribute("aria-label", "Lesson navigation");
+  const footer = byId("lesson-navigation");
   const back = node(index ? "a" : "button", "Previous lesson", "outline");
   if (index) back.href = "#" + lessons[index - 1].id;
   else back.disabled = true;
   const next = node(index === lessons.length - 1 ? "button" : "a", "Next lesson", "outline next");
   if (index < lessons.length - 1) next.href = "#" + lessons[index + 1].id;
   else next.disabled = true;
-  footer.append(back, next);
-  main.replaceChildren(crumb, heading, node("p", lesson.intro, "intro"), shortcuts, tabs, panel, footer);
+  footer.replaceChildren(back, next);
+  main.replaceChildren(heading, shortcut, tabs, panel, byId("lesson-support"));
 }
 
 function switchTab(id) {
@@ -199,14 +190,18 @@ function renderResults() {
   const output = byId("results");
   output.replaceChildren();
   const report = reports.get(current.id);
+  byId("check-start").hidden = Boolean(report);
   if (!report) return;
   const count = report.cases.filter(item => item.ok).length;
-  const complete = count === report.cases.length;
-  const summary = node("strong", count + " of " + report.cases.length + " checks passed", "result-summary " + (complete ? "good" : "bad"));
+  const summary = node("strong", count + " of " + report.cases.length + " checks passed", "result-summary");
   output.append(summary);
   for (const item of report.cases) {
     const row = node(item.detail ? "details" : "div", undefined, "case-result");
-    row.append(node(item.detail ? "summary" : "div", (item.ok ? "✓ " : "✕ ") + item.name, item.ok ? "good" : "bad"));
+    const title = node(item.detail ? "summary" : "div", undefined, "case-title");
+    const icon = node("span", item.ok ? "✓" : "✕", item.ok ? "good" : "bad");
+    icon.setAttribute("aria-hidden", "true");
+    title.append(icon, node("span", item.ok ? "Passed: " : "Failed: ", "sr-only"), node("span", item.name));
+    row.append(title);
     if (item.detail) row.append(node("pre", item.detail));
     output.append(row);
   }
@@ -215,19 +210,28 @@ function renderResults() {
     warnings.append(node("summary", "Compiler output"), node("pre", report.build_output));
     output.append(warnings);
   }
-  const next = lessons[lessons.indexOf(current) + 1];
-  if (complete && next) {
-    const link = node("a", "Continue to " + next.title, "continue-lesson");
-    link.href = "#" + next.id;
-    output.append(link);
+}
+
+function setLessonMenu(open) {
+  byId("menu").setAttribute("aria-expanded", String(open));
+  byId("sidebar").hidden = !open;
+  if (open) {
+    const active = byId("curriculum").querySelector('[aria-current="page"]');
+    active?.focus();
+    active?.scrollIntoView({ block: "nearest" });
   }
 }
 
 function navigate(focus) {
   current = lessons.find(lesson => "#" + lesson.id === location.hash) || lessons[0];
   activeTab = "instructions";
-  byId("menu").setAttribute("aria-expanded", "false");
-  byId("sidebar").classList.remove("open");
+  setLessonMenu(false);
+  byId("hint-section").open = false;
+  const solution = byId("solution");
+  solution.open = false;
+  solution.hidden = !referenceSolutions[current.id];
+  byId("solution-code").textContent = "";
+  byId("solution-note").textContent = "";
   renderCurriculum();
   renderLesson();
   renderHints();
@@ -235,7 +239,6 @@ function navigate(focus) {
   if (focus) {
     window.scrollTo(0, 0);
     document.querySelector("h1").focus({ preventScroll: true });
-    document.querySelector('.nav-link[aria-current]')?.scrollIntoView({ block: "nearest" });
   }
 }
 
@@ -290,10 +293,45 @@ async function runChecks() {
 document.querySelectorAll("[data-setup]").forEach(button => { button.onclick = () => openSetup(); });
 byId("close").onclick = () => byId("setup").close();
 byId("run").onclick = runChecks;
-byId("menu").onclick = () => {
-  const open = byId("sidebar").classList.toggle("open");
-  byId("menu").setAttribute("aria-expanded", String(open));
+byId("menu").onclick = () => setLessonMenu(byId("sidebar").hidden);
+document.addEventListener("click", event => {
+  if (!event.target.closest(".lesson-menu") && !byId("sidebar").hidden) setLessonMenu(false);
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && !byId("sidebar").hidden) {
+    setLessonMenu(false);
+    byId("menu").focus();
+  }
+});
+byId("curriculum").addEventListener("click", event => {
+  if (location.hash === event.target.closest("a")?.hash) {
+    setLessonMenu(false);
+    byId("menu").focus();
+  }
+});
+
+const themeKey = "shellworks-theme";
+function setTheme(dark) {
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  byId("theme").setAttribute("aria-pressed", String(dark));
+}
+try { setTheme(localStorage.getItem(themeKey) === "dark"); }
+catch { setTheme(false); }
+byId("theme").onclick = () => {
+  const dark = document.documentElement.dataset.theme !== "dark";
+  setTheme(dark);
+  try { localStorage.setItem(themeKey, dark ? "dark" : "light"); }
+  catch { /* The toggle still works in the current tab. */ }
 };
+
+byId("solution").ontoggle = event => {
+  const open = event.target.open;
+  const solution = referenceSolutions[current.id];
+  event.target.querySelector("summary").textContent = open ? "Hide ideal solution" : "Reveal ideal solution";
+  byId("solution-note").textContent = open && solution ? solution.note : "";
+  byId("solution-code").textContent = open && solution ? solution.code : "";
+};
+
 async function copyCommand(id) {
   try {
     await navigator.clipboard.writeText(byId(id).textContent);
